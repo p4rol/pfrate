@@ -45,8 +45,9 @@ pass out on egress proto udp to port ntp label "ntp"
 
 ## Build and install
 
-pfrate needs OpenBSD and nothing outside the base system. It reads the
-kernel's own rule structures, so build it again after upgrading OpenBSD.
+pfrate needs OpenBSD and nothing outside the base system; it is tested on
+OpenBSD 8.0. It reads the kernel's own rule structures, so build it again
+after upgrading OpenBSD.
 
 Install it as a package, so `pkg_info` knows about it and `pkg_delete`
 removes it:
@@ -144,6 +145,11 @@ figures.
 4. Keep a copy of the package, then
    `doas sh pkg/deploy.sh pfrate-VERSION.tgz`. To go back, deploy the
    previous version's package the same way.
+
+## Bugs
+
+Report bugs in [GitHub Issues](https://github.com/p4rol/pfrate/issues).
+Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
