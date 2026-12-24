@@ -1,0 +1,8 @@
+/pfrate
+/test_pfrate
+/test_pf
+/obj
+*.o
+*.d
+*.core
+pfrate-*.tgz

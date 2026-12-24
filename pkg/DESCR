@@ -1,0 +1,4 @@
+pfrate shows how many packets and bits per second match each labelled
+pf rule, averaged over 1, 5 and 15 minutes and 1, 3, 6, 12 and 24 hours.
+It reads the rule counters from /dev/pf, including rules inside anchors,
+and runs as nobody once /dev/pf is open.

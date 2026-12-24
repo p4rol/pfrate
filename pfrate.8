@@ -1,0 +1,196 @@
+.\" Copyright (c) 2025-2026 p4rol
+.\"
+.\" Permission to use, copy, modify, and distribute this software for any
+.\" purpose with or without fee is hereby granted, provided that the above
+.\" copyright notice and this permission notice appear in all copies.
+.\"
+.\" THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+.\" WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+.\" MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+.\" ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+.\" WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+.\" ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+.\" OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+.\"
+.Dd $Mdocdate: December 24 2026 $
+.Dt PFRATE 8
+.Os
+.Sh NAME
+.Nm pfrate
+.Nd show average traffic rates for each pf rule label
+.Sh SYNOPSIS
+.Nm pfrate
+.Op Fl bpV
+.Op Fl l Ar pattern
+.Op Fl n Ar count
+.Op Fl o Ar order
+.Op Fl s Ar seconds
+.Op Fl w Ar columns
+.Sh DESCRIPTION
+.Nm
+shows how many packets and bits per second have matched each labelled
+.Xr pf 4
+rule, averaged over 1, 5 and 15 minutes and 1, 3, 6, 12 and 24 hours.
+It reads the rule counters from
+.Pa /dev/pf
+once a second, from the main ruleset and from every anchor.
+Rules that share a label are added together, wherever they are.
+A rule gets a label with the
+.Cm label
+option in
+.Xr pf.conf 5 .
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl b
+Batch mode: print each update as plain text instead of using the full
+screen.
+This is the default when the output is not a terminal.
+.It Fl l Ar pattern
+Show only the labels that match
+.Ar pattern .
+A pattern with
+.Ql * ,
+.Ql \&?
+or
+.Ql \&[
+matches the whole label, as in
+.Xr sh 1 ;
+any other pattern matches anywhere in the label.
+Case does not matter.
+Give
+.Fl l
+more than once to show the labels that match any of the patterns.
+The averages of the other labels are still kept.
+.It Fl n Ar count
+Stop after
+.Ar count
+updates.
+The first update has no averages yet, so a count of at least 2 is useful.
+.It Fl o Ar order
+The order of the labels:
+.Cm rules ,
+the order of the rules (the default);
+.Cm name ;
+or a column, such as
+.Cm 1m
+or
+.Cm 24h ,
+for the busiest labels first in that column.
+Each table is sorted by its own figures, so the order of the packet table
+and the bit table can differ.
+.It Fl p
+Show each label's share of the total, as a percentage, instead of its
+rate.
+The total row still shows the rate.
+.It Fl s Ar seconds
+Update every
+.Ar seconds
+seconds, from 1 to 3600.
+The default is 1.
+.It Fl V
+Print the version and exit.
+.It Fl w Ar columns
+Show only these columns, in this order: a list such as
+.Ql 1m,1h,24h
+of the columns 1m, 5m, 15m, 1h, 3h, 6h, 12h and 24h, each at most once.
+On a narrow screen with long labels, the last columns are otherwise cut
+off.
+.El
+.Pp
+In full-screen mode,
+.Ic o
+changes to the next order,
+.Ic p
+switches between rates and shares,
+.Ic q
+quits and
+.Ic Ctrl-L
+redraws the screen.
+.Ss Averages
+Each column is an exponentially weighted moving average, like the load
+average in
+.Xr uptime 1 ,
+with the column's window as its time constant.
+Each average is weighted by the real time between samples, so a slow or
+missed sample does not distort it.
+.Pp
+Until
+.Nm
+has run for a full window, that column shows the average since it
+started, so the 24h column only covers a full day after a day.
+The first line shows the version of
+.Nm
+and how long it has been sampling; in batch mode it also shows the date
+and time of each update.
+A dash means there is no average yet: a label appears after its first
+sample and has averages from the second.
+.Pp
+When the rules are reloaded, their counters go back to zero.
+.Nm
+starts counting again from the new values and leaves the interval out
+rather than counting it as no traffic.
+A sample taken while the rules are being replaced is skipped.
+A label that is no longer in the rules counts as no traffic, so its
+averages fall towards zero.
+.Ss Display
+Rates are shown with the units k, M, G, T, P and E for thousands,
+millions and so on.
+A label too long for its column ends with a tilde
+.Pq Sq ~ .
+The last row of each table, Total, adds up every label that matches
+.Fl l ,
+including any that do not fit on the screen.
+If the labels do not fit, the row before it says how many are not shown.
+If
+.Nm
+cannot read the rules, the second line says why and the averages stay as
+they were.
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+These rules in
+.Xr pf.conf 5
+give two labels; traffic in both directions is added together under
+.Dq ntp :
+.Bd -literal -offset indent
+pass in  on egress proto udp to port ntp label "ntp"
+pass out on egress proto udp to port ntp label "ntp"
+pass in  on egress proto tcp to port ssh label "ssh in"
+.Ed
+.Pp
+Show the busiest labels over the last hour first:
+.Bd -literal -offset indent
+# pfrate -o 1h
+.Ed
+.Pp
+Show what share of the NTP and DNS traffic each of their labels has, over
+1 minute, 1 hour and 24 hours:
+.Bd -literal -offset indent
+# pfrate -p -w 1m,1h,24h -l ntp -l dns
+.Ed
+.Pp
+Record the averages once a minute for a day:
+.Bd -literal -offset indent
+# pfrate -b -s 60 -n 1440 > pfrate.log
+.Ed
+.Sh SEE ALSO
+.Xr systat 1 ,
+.Xr pf 4 ,
+.Xr pf.conf 5 ,
+.Xr pfctl 8
+.Sh AUTHORS
+.An p4rol
+.Sh CAVEATS
+.Nm
+must be started as root, to open
+.Pa /dev/pf .
+It then runs as the user
+.Dq nobody
+and cannot see the filesystem.
+.Pp
+.Nm
+reads the kernel's own rule structures, so like
+.Xr pfctl 8
+it must be built again after an upgrade of
+.Ox .

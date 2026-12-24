@@ -1,0 +1,6 @@
+@comment pfrate packing list for pkg_create(1); built by pkg/build.sh.
+@bin sbin/pfrate
+@man man/man8/pfrate.8
+share/fish/
+share/fish/vendor_completions.d/
+share/fish/vendor_completions.d/pfrate.fish
