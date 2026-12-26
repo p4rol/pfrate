@@ -5,10 +5,14 @@ OpenBSD, averaged over 1, 5 and 15 minutes and 1, 3, 6, 12 and 24 hours.
 `systat rules` shows the counters as they are now; pfrate shows how traffic
 has changed over the day.
 
-In batch mode after 5 minutes, so the windows of 15 minutes and longer
-still show the average since it started. The full screen has the same first
-line without the date and time. The labels and figures are an example, not
-a real ruleset.
+![pfrate full screen after a day: packet and bit rates of seven labels over windows from 1 minute to 24 hours](screenshots/full-screen.svg)
+
+The full screen after a day: web traffic is busier now than its 24-hour
+average, VPN traffic quieter. Batch mode (`-b`) prints the same tables as
+text, with the date and time in the first line; here after 5 minutes, so
+the windows of 15 minutes and longer still show the average since it
+started. The labels and traffic in the screenshots and the examples are
+made up, not a real ruleset.
 
 ```
 pfrate 1.2.1  2026-12-24 14:05:00  every 10s, sampled for 5m00s, in rule order
@@ -97,7 +101,14 @@ doas pfrate -b -s 60 -n 1440       # plain text once a minute for a day
 
 Each table ends with a Total row: the sum of every label that matches `-l`,
 including any that do not fit on the screen. It always shows the rate, so
-with `-p` you can see what 100% is.
+with `-p` you can see what 100% is:
+
+![pfrate -p: each label's share of the total packets and bits, with the Total row still a rate](screenshots/shares.svg)
+
+With `-w`, only the chosen columns, so the tables fit a narrow terminal
+(the first line is cut at the edge of the screen):
+
+![pfrate -w 1m,1h,24h on a 44-column terminal: three columns per table](screenshots/narrow.svg)
 
 ## How the averages work
 
@@ -127,6 +138,7 @@ figures.
 | `version.h` | The version |
 | `pfrate.fish` | Completions for the fish shell |
 | `pkg/` | Package build (`build.sh`), deploy (`deploy.sh`) and packing list |
+| `screenshots/` | The images in this README, drawn from made-up labels and traffic |
 | `tests/test_pfrate.c` | Tests for `labels.c` and `rate.c`: `make test` |
 | `tests/test_render.c` | Every line of the display for each layout: `make test` |
 | `tests/test_cli.sh` | `-V` and bad options: `make test` |
